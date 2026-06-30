@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Application – Ranjeet Cafe & Pustakalaya</title>
+  <meta name="description" content="Track your certificate application status using your tracking ID at Ranjeet Cafe and Pustakalaya.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <a href="index.html" class="header-brand">
+      <img src="logo.png" alt="Logo" class="header-logo" onerror="this.style.display='none';document.getElementById('hdr-fb3').style.display='flex'">
+      <div class="logo-fallback" id="hdr-fb3" style="display:none">R</div>
+      <div class="header-title">
+        <h1>Ranjeet Cafe &amp; Pustakalaya</h1>
+        <span>🔍 Track Your Application</span>
+      </div>
+    </a>
+    <nav class="header-nav">
+      <a href="index.html" class="nav-btn">🏠 Home</a>
+      <a href="apply.html" class="nav-btn accent">📋 Apply</a>
+    </nav>
+  </div>
+</header>
+
+<main class="main" style="max-width:680px">
+
+  <!-- SEARCH CARD -->
+  <div class="card">
+    <div class="card-header">
+      <span style="font-size:1.5rem">🔍</span>
+      <h2>Track Your Application</h2>
+    </div>
+    <p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1.5rem">Enter your Tracking ID to check the current status of your application.</p>
+
+    <div style="display:flex;gap:.7rem;flex-wrap:wrap">
+      <input type="text" id="track-input" class="form-control" placeholder="e.g. INC-300626-AB1C2D" style="flex:1;min-width:200px;text-transform:uppercase;font-family:monospace" maxlength="25">
+      <button onclick="trackApplication()" class="btn btn-primary">🔍 Track</button>
+    </div>
+
+    <div id="track-result" style="margin-top:1.5rem"></div>
+  </div>
+
+  <!-- RECENT (from localStorage) -->
+  <div class="card" id="recent-apps-card" style="display:none">
+    <h3 style="font-size:.95rem;font-weight:700;color:var(--primary);margin-bottom:1rem">📋 Your Recent Applications</h3>
+    <div id="recent-list"></div>
+  </div>
+
+  <!-- HOW TO FIND -->
+  <div class="card" style="background:linear-gradient(135deg,#eff6ff,#fff);border-left:4px solid var(--primary-light)">
+    <h3 style="font-size:.95rem;font-weight:700;color:var(--primary);margin-bottom:.8rem">💡 Where to find your Tracking ID?</h3>
+    <ul style="font-size:.85rem;color:var(--text-muted);padding-left:1.2rem;line-height:2">
+      <li>You received it after submitting your application online.</li>
+      <li>Format: <code style="background:var(--bg);padding:.1rem .4rem;border-radius:4px;font-size:.82rem">ABC-DDMMYY-XXXXXX</code></li>
+      <li>Contact us at <strong style="color:var(--primary)">📞 9876543210</strong> if you lost it.</li>
+    </ul>
+  </div>
+
+</main>
+
+<script>
+function trackApplication() {
+  const id = document.getElementById('track-input').value.trim().toUpperCase();
+  const container = document.getElementById('track-result');
+
+  if (!id) {
+    container.innerHTML = `<div style="background:#fee2e2;border:1.5px solid #fca5a5;border-radius:10px;padding:1rem;font-size:.88rem;color:#991b1b">❌ Please enter a tracking ID.</div>`;
+    return;
+  }
+
+  const apps = JSON.parse(localStorage.getItem('ranjeet_applications') || '[]');
+  const app = apps.find(a => a.id === id);
+
+  if (!app) {
+    container.innerHTML = `
+      <div style="background:#fef3c7;border:1.5px solid #fcd34d;border-radius:10px;padding:1.2rem;font-size:.88rem;color:#92400e">
+        ⚠️ No application found with ID <strong>${id}</strong>.<br>
+        Please check the ID and try again, or contact us at 📞 9876543210.
+      </div>`;
+    return;
+  }
+
+  const statusConfig = {
+    pending:    { icon:'⏳', label:'Pending Review',    color:'#fef3c7', border:'#fcd34d', text:'#92400e', msg:'Your application has been received and is pending review by our team.' },
+    processing: { icon:'🔄', label:'Being Processed',  color:'#dbeafe', border:'#93c5fd', text:'#1e40af', msg:'Your application is currently being processed at the government portal.' },
+    ready:      { icon:'✅', label:'Ready to Collect', color:'#d1fae5', border:'#6ee7b7', text:'#065f46', msg:'Your certificate/document is ready! Please visit our shop to collect it.' },
+    rejected:   { icon:'❌', label:'Rejected',          color:'#fee2e2', border:'#fca5a5', text:'#991b1b', msg:'Your application was rejected. Please contact us for more information.' },
+  };
+
+  const s = statusConfig[app.status] || statusConfig.pending;
+  const date = new Date(app.submittedAt).toLocaleString('en-IN');
+
+  const steps = ['pending','processing','ready'];
+  const stepIdx = steps.indexOf(app.status);
+
+  container.innerHTML = `
+    <div style="border:2px solid ${s.border};border-radius:14px;overflow:hidden;animation:slideUp .4s ease">
+      <div style="background:${s.color};padding:1.2rem 1.5rem;border-bottom:2px solid ${s.border}">
+        <div style="display:flex;align-items:center;gap:.8rem">
+          <span style="font-size:2rem">${s.icon}</span>
+          <div>
+            <div style="font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:${s.text};opacity:.7">Application Status</div>
+            <div style="font-size:1.2rem;font-weight:800;color:${s.text}">${s.label}</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:1.5rem;background:#fff">
+        <div style="background:${s.color};border-radius:8px;padding:.8rem 1rem;font-size:.88rem;color:${s.text};margin-bottom:1.5rem">
+          ${s.msg}
+        </div>
+
+        ${app.status !== 'rejected' ? `
+        <div style="display:flex;align-items:center;margin-bottom:1.5rem">
+          ${steps.map((step, i) => `
+            <div style="flex:1;text-align:center">
+              <div style="width:36px;height:36px;border-radius:50%;margin:0 auto .4rem;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;
+                background:${i<=stepIdx?'#10b981':'#e2e8f0'};color:${i<=stepIdx?'#fff':'#94a3b8'}">
+                ${i<stepIdx?'✓':i===stepIdx?'●':(i+1)}
+              </div>
+              <div style="font-size:.7rem;font-weight:600;color:${i<=stepIdx?'#065f46':'#94a3b8'}">
+                ${step==='pending'?'Received':step==='processing'?'Processing':'Ready'}
+              </div>
+            </div>
+            ${i<steps.length-1?`<div style="flex:0 0 40px;height:2px;background:${i<stepIdx?'#10b981':'#e2e8f0'};margin-bottom:1.2rem"></div>`:''}
+          `).join('')}
+        </div>` : ''}
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;font-size:.85rem">
+          <div style="background:var(--bg);padding:.7rem;border-radius:8px">
+            <div style="color:var(--text-muted);font-size:.75rem;margin-bottom:.2rem">Tracking ID</div>
+            <div style="font-family:monospace;font-weight:700;color:var(--primary)">${app.id}</div>
+          </div>
+          <div style="background:var(--bg);padding:.7rem;border-radius:8px">
+            <div style="color:var(--text-muted);font-size:.75rem;margin-bottom:.2rem">Service</div>
+            <div style="font-weight:600;color:var(--primary)">${app.service}</div>
+          </div>
+          <div style="background:var(--bg);padding:.7rem;border-radius:8px">
+            <div style="color:var(--text-muted);font-size:.75rem;margin-bottom:.2rem">Applicant</div>
+            <div style="font-weight:600">${app.fullName}</div>
+          </div>
+          <div style="background:var(--bg);padding:.7rem;border-radius:8px">
+            <div style="color:var(--text-muted);font-size:.75rem;margin-bottom:.2rem">Amount Paid</div>
+            <div style="font-weight:700;color:var(--success)">₹${app.amount}</div>
+          </div>
+          <div style="background:var(--bg);padding:.7rem;border-radius:8px;grid-column:1/-1">
+            <div style="color:var(--text-muted);font-size:.75rem;margin-bottom:.2rem">Submitted On</div>
+            <div style="font-weight:600">${date}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.2rem;font-size:.8rem;color:var(--text-muted);text-align:center">
+          Need help? Call us at 📞 <a href="tel:9876543210" style="color:var(--primary-light);font-weight:700">9876543210</a>
+        </div>
+      </div>
+    </div>`;
+}
+
+// Show recent applications
+window.addEventListener('DOMContentLoaded', () => {
+  const apps = JSON.parse(localStorage.getItem('ranjeet_applications') || '[]');
+  if (apps.length > 0) {
+    document.getElementById('recent-apps-card').style.display = 'block';
+    const recent = apps.slice(0, 5);
+    document.getElementById('recent-list').innerHTML = recent.map(a => {
+      const statusColors = { pending:'#fef3c7', processing:'#dbeafe', ready:'#d1fae5', rejected:'#fee2e2' };
+      const statusText = { pending:'⏳ Pending', processing:'🔄 Processing', ready:'✅ Ready', rejected:'❌ Rejected' };
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--border);gap:.5rem;flex-wrap:wrap">
+        <div>
+          <div style="font-family:monospace;font-size:.8rem;font-weight:700;color:var(--primary)">${a.id}</div>
+          <div style="font-size:.82rem;color:var(--text-muted)">${a.service} • ${a.fullName}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem">
+          <span style="background:${statusColors[a.status]};padding:.2rem .6rem;border-radius:20px;font-size:.75rem;font-weight:700">${statusText[a.status]}</span>
+          <button onclick="document.getElementById('track-input').value='${a.id}';trackApplication()" class="btn btn-sm" style="background:var(--bg);color:var(--primary)">Track</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Auto-track from URL param
+  const params = new URLSearchParams(window.location.search);
+  const trackId = params.get('id');
+  if (trackId) {
+    document.getElementById('track-input').value = trackId;
+    trackApplication();
+  }
+});
+</script>
+
+</body>
+</html>

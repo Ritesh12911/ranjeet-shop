@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard – Ranjeet Cafe & Pustakalaya</title>
+  <meta name="description" content="Admin login and dashboard for Ranjeet Cafe and Pustakalaya cyber services management.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin-page { display: none; }
+    .admin-page.visible { display: flex; flex-direction: column; }
+    #login-page { min-height: 100vh; }
+    .search-bar { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; margin-bottom:1.5rem; }
+    .search-bar input, .search-bar select { padding:.6rem .9rem; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:.85rem; outline:none; font-family:'Inter',sans-serif; }
+    .search-bar input:focus, .search-bar select:focus { border-color:var(--primary-light); }
+    .action-btn { background:none; border:none; cursor:pointer; padding:.3rem .5rem; border-radius:5px; font-size:1rem; transition:var(--transition); }
+    .action-btn:hover { background:var(--bg); }
+    .detail-row { display:flex; gap:.5rem; margin-bottom:.5rem; font-size:.88rem; }
+    .detail-row .label { color:var(--text-muted); font-weight:500; min-width:130px; flex-shrink:0; }
+    .detail-row .value { color:var(--text); font-weight:600; }
+    .status-select { padding:.3rem .6rem; border-radius:20px; font-size:.75rem; font-weight:700; border:2px solid transparent; cursor:pointer; outline:none; }
+    .notification-dot { width:8px; height:8px; background:var(--accent); border-radius:50%; display:inline-block; animation:pulse 1.5s infinite; }
+    .tab-bar { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:1.5rem; }
+    .tab-btn { padding:.65rem 1.2rem; font-size:.88rem; font-weight:600; cursor:pointer; border:none; background:none; color:var(--text-muted); border-bottom:3px solid transparent; margin-bottom:-2px; transition:var(--transition); }
+    .tab-btn.active { color:var(--primary); border-bottom-color:var(--primary); }
+    .tab-btn:hover { color:var(--primary); }
+    .avatar { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--primary),var(--accent)); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:.85rem; flex-shrink:0; }
+    @media(max-width:600px){ .search-bar{flex-direction:column;align-items:stretch} }
+  </style>
+</head>
+<body>
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="login-page" class="admin-login-page visible">
+  <div class="admin-login-card">
+    <div class="logo-area">
+      <div class="logo-fallback" style="margin:0 auto 0.8rem;width:62px;height:62px;font-size:1.6rem">R</div>
+      <h2>Admin Login</h2>
+      <p>Ranjeet Cafe &amp; Pustakalaya<br>Management Portal</p>
+    </div>
+
+    <div id="login-error" class="hidden" style="background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:8px;padding:.7rem 1rem;font-size:.85rem;margin-bottom:1rem;text-align:left">
+      ❌ Invalid credentials. Please try again.
+    </div>
+
+    <form onsubmit="doLogin(event)">
+      <div class="form-group" style="text-align:left;margin-bottom:1rem">
+        <label for="admin-phone">📱 Phone Number</label>
+        <input type="tel" id="admin-phone" class="form-control" placeholder="Enter admin phone" maxlength="10" required>
+      </div>
+      <div class="form-group" style="text-align:left;margin-bottom:1.5rem">
+        <label for="admin-pass">🔒 Password</label>
+        <div style="position:relative">
+          <input type="password" id="admin-pass" class="form-control" placeholder="Enter password" required style="padding-right:3rem">
+          <button type="button" onclick="togglePass()" style="position:absolute;right:.7rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted)" id="pass-toggle">👁️</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-btn">
+        🔐 Login to Dashboard
+      </button>
+    </form>
+
+    <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)">
+      <p style="font-size:.78rem;color:var(--text-muted)">Demo credentials:<br>
+        📱 Phone: <strong>9876543210</strong> &nbsp;|&nbsp; 🔒 Password: <strong>admin123</strong></p>
+    </div>
+
+    <div style="margin-top:1rem">
+      <a href="index.html" style="font-size:.82rem;color:var(--primary-light);text-decoration:none">← Back to main site</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN DASHBOARD ==================== -->
+<div id="admin-page" class="admin-page">
+
+  <!-- Admin Header -->
+  <header class="admin-header">
+    <div class="flex items-center gap-2">
+      <div class="logo-fallback" style="width:38px;height:38px;font-size:.9rem">R</div>
+      <div>
+        <h1>Admin Dashboard</h1>
+        <span style="font-size:.72rem;color:var(--text-muted)">Ranjeet Cafe &amp; Pustakalaya</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span style="font-size:.82rem;color:var(--text-muted)">Logged in as:</span>
+      <div class="avatar" id="admin-avatar">A</div>
+      <span style="font-size:.85rem;font-weight:600;color:var(--primary)" id="admin-name-display">Admin</span>
+      <button onclick="doLogout()" class="btn btn-danger btn-sm" style="margin-left:.5rem">Logout</button>
+    </div>
+  </header>
+
+  <div class="admin-body">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <div style="padding:.5rem 1.5rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:.5rem">
+        <div style="font-size:.72rem;color:rgba(255,255,255,.5);font-weight:600;text-transform:uppercase;letter-spacing:.05em">Navigation</div>
+      </div>
+      <a class="sidebar-item active" onclick="showTab('all')" href="#" id="nav-all">📋 All Applications</a>
+      <a class="sidebar-item" onclick="showTab('pending')" href="#" id="nav-pending">⏳ Pending</a>
+      <a class="sidebar-item" onclick="showTab('processing')" href="#" id="nav-processing">🔄 Processing</a>
+      <a class="sidebar-item" onclick="showTab('ready')" href="#" id="nav-ready">✅ Ready</a>
+      <a class="sidebar-item" onclick="showTab('rejected')" href="#" id="nav-rejected">❌ Rejected</a>
+      <div style="border-top:1px solid rgba(255,255,255,.1);margin:1rem 0"></div>
+      <a class="sidebar-item" onclick="showTab('settings')" href="#" id="nav-settings">⚙️ Settings</a>
+      <a class="sidebar-item" href="index.html">🌐 View Website</a>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="admin-content">
+
+      <!-- STATS -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="stat-total">0</div>
+          <div class="stat-label">Total Applications</div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-num" id="stat-pending">0</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-num" id="stat-processing">0</div>
+          <div class="stat-label">Processing</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-num" id="stat-ready">0</div>
+          <div class="stat-label">Ready / Completed</div>
+        </div>
+        <div class="stat-card" style="border-left-color:var(--success)">
+          <div class="stat-num" id="stat-revenue">₹0</div>
+          <div class="stat-label">Total Collected</div>
+        </div>
+      </div>
+
+      <!-- APPLICATIONS TABLE -->
+      <div id="applications-panel">
+        <div class="card" style="padding:1.5rem">
+          <div class="flex items-center justify-between mb-2" style="flex-wrap:wrap;gap:.5rem">
+            <h2 id="panel-title" class="section-title" style="margin:0">All Applications</h2>
+            <div class="flex gap-1">
+              <button onclick="exportCSV()" class="btn btn-secondary btn-sm">📥 Export CSV</button>
+              <button onclick="loadApplications()" class="btn btn-outline btn-sm" style="color:var(--primary);border-color:var(--border)">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <div class="search-bar">
+            <input type="text" id="search-input" placeholder="🔍 Search by name, phone, tracking ID..." oninput="renderTable()" style="flex:1;min-width:180px">
+            <select id="filter-service" onchange="renderTable()">
+              <option value="">All Services</option>
+              <option>Income Certificate</option>
+              <option>Caste Certificate</option>
+              <option>Residence Certificate</option>
+              <option>Birth Certificate</option>
+              <option>Vehicle RC Certificate</option>
+              <option>Driving License</option>
+              <option>PAN Card</option>
+              <option>Other Services</option>
+            </select>
+            <select id="filter-status" onchange="renderTable()">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="processing">Processing</option>
+              <option value="ready">Ready</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Tracking ID</th>
+                  <th>Applicant</th>
+                  <th>Phone</th>
+                  <th>Address</th>
+                  <th>Service</th>
+                  <th>Amount</th>
+                  <th>UTR No.</th>
+                  <th>Applied On</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="applications-tbody">
+                <tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:2.5rem">No applications found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="table-count" style="font-size:.8rem;color:var(--text-muted);margin-top:.8rem;text-align:right"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS PANEL -->
+      <div id="settings-panel" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <span style="font-size:1.3rem">⚙️</span>
+            <h2>Settings</h2>
+          </div>
+          <div class="form-grid" style="max-width:600px">
+            <div class="form-group">
+              <label>Shop Name</label>
+              <input type="text" class="form-control" value="Ranjeet Cafe & Pustakalaya" id="set-shopname">
+            </div>
+            <div class="form-group">
+              <label>Contact Number</label>
+              <input type="text" class="form-control" value="9876543210" id="set-phone">
+            </div>
+            <div class="form-group full">
+              <label>Shop Address</label>
+              <textarea class="form-control" id="set-address" rows="2">Main Market, Village, District</textarea>
+            </div>
+            <div class="form-group">
+              <label>UPI ID</label>
+              <input type="text" class="form-control" value="ranjeetcafe@upi" id="set-upi">
+            </div>
+            <div class="form-group">
+              <label>Admin Password (change)</label>
+              <input type="password" class="form-control" placeholder="New password" id="set-pass">
+            </div>
+          </div>
+          <div class="mt-3">
+            <button onclick="saveSettings()" class="btn btn-primary">💾 Save Settings</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span>🗑️</span>
+            <h2>Data Management</h2>
+          </div>
+          <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:1rem">Manage stored application data.</p>
+          <button onclick="clearAllData()" class="btn btn-danger btn-sm">🗑️ Clear All Applications</button>
+          <button onclick="loadDemoData()" class="btn btn-secondary btn-sm" style="margin-left:.5rem">📊 Load Demo Data</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- APPLICATION DETAIL MODAL -->
+<div class="modal-overlay hidden" id="detail-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h3 id="modal-tracking">Application Details</h3>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<script>
+// ==================== AUTH ====================
+const ADMIN_CREDS = { phone: '9876543210', password: 'admin123' };
+
+function doLogin(e) {
+  e.preventDefault();
+  const phone = document.getElementById('admin-phone').value.trim();
+  const pass = document.getElementById('admin-pass').value;
+
+  const btn = document.getElementById('login-btn');
+  btn.textContent = '⏳ Logging in...';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    const savedPhone = localStorage.getItem('ranjeet_admin_phone') || ADMIN_CREDS.phone;
+    const savedPass = localStorage.getItem('ranjeet_admin_pass') || ADMIN_CREDS.password;
+
+    if (phone === savedPhone && pass === savedPass) {
+      localStorage.setItem('ranjeet_admin_logged', '1');
+      localStorage.setItem('ranjeet_admin_phone_current', phone);
+      document.getElementById('login-page').classList.remove('visible');
+      document.getElementById('admin-page').classList.add('visible');
+      document.getElementById('admin-name-display').textContent = 'Admin (' + phone + ')';
+      document.getElementById('admin-avatar').textContent = phone[0];
+      loadApplications();
+      showToast('Welcome back, Admin!', 'success');
+    } else {
+      document.getElementById('login-error').classList.remove('hidden');
+      btn.textContent = '🔐 Login to Dashboard';
+      btn.disabled = false;
+    }
+  }, 700);
+}
+
+function doLogout() {
+  localStorage.removeItem('ranjeet_admin_logged');
+  document.getElementById('admin-page').classList.remove('visible');
+  document.getElementById('login-page').classList.add('visible');
+  document.getElementById('admin-phone').value = '';
+  document.getElementById('admin-pass').value = '';
+  document.getElementById('login-btn').textContent = '🔐 Login to Dashboard';
+  document.getElementById('login-btn').disabled = false;
+}
+
+function togglePass() {
+  const p = document.getElementById('admin-pass');
+  const btn = document.getElementById('pass-toggle');
+  if (p.type === 'password') { p.type = 'text'; btn.textContent = '🙈'; }
+  else { p.type = 'password'; btn.textContent = '👁️'; }
+}
+
+// ==================== DATA ====================
+let allApplications = [];
+let currentFilter = 'all';
+
+function loadApplications() {
+  allApplications = JSON.parse(localStorage.getItem('ranjeet_applications') || '[]');
+  updateStats();
+  renderTable();
+}
+
+function updateStats() {
+  const pending = allApplications.filter(a => a.status === 'pending').length;
+  const processing = allApplications.filter(a => a.status === 'processing').length;
+  const ready = allApplications.filter(a => a.status === 'ready').length;
+  const revenue = allApplications.reduce((s, a) => s + (a.amount || 0), 0);
+
+  document.getElementById('stat-total').textContent = allApplications.length;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-processing').textContent = processing;
+  document.getElementById('stat-ready').textContent = ready;
+  document.getElementById('stat-revenue').textContent = '₹' + revenue.toLocaleString('en-IN');
+}
+
+function renderTable() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const svcFilter = document.getElementById('filter-service').value;
+  const statusFilter = document.getElementById('filter-status').value || currentFilter;
+
+  let filtered = allApplications.filter(a => {
+    const matchSearch = !search || 
+      (a.fullName||'').toLowerCase().includes(search) ||
+      (a.phone||'').includes(search) ||
+      (a.id||'').toLowerCase().includes(search) ||
+      (a.district||'').toLowerCase().includes(search);
+    const matchSvc = !svcFilter || a.service === svcFilter;
+    const matchStatus = !statusFilter || statusFilter === 'all' || a.status === statusFilter;
+    return matchSearch && matchSvc && matchStatus;
+  });
+
+  const tbody = document.getElementById('applications-tbody');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:2.5rem">No applications found.</td></tr>`;
+    document.getElementById('table-count').textContent = '';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((app, i) => {
+    const date = new Date(app.submittedAt);
+    const dateStr = `${date.getDate().toString().padStart(2,'0')}/${(date.getMonth()+1).toString().padStart(2,'0')}/${date.getFullYear()} ${date.getHours().toString().padStart(2,'0')}:${date.getMinutes().toString().padStart(2,'0')}`;
+
+    const statusBadges = {
+      pending: '<span class="badge badge-pending">⏳ Pending</span>',
+      processing: '<span class="badge badge-processing">🔄 Processing</span>',
+      ready: '<span class="badge badge-ready">✅ Ready</span>',
+      rejected: '<span class="badge badge-rejected">❌ Rejected</span>'
+    };
+
+    const shortAddr = [app.village, app.district, app.state].filter(Boolean).join(', ');
+
+    return `<tr>
+      <td style="color:var(--text-muted);font-size:.8rem">${i+1}</td>
+      <td><span style="font-family:monospace;font-size:.8rem;font-weight:700;color:var(--primary)">${app.id||'—'}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:.6rem">
+          <div class="avatar" style="width:30px;height:30px;font-size:.75rem">${(app.fullName||'?')[0].toUpperCase()}</div>
+          <div>
+            <div style="font-weight:600;font-size:.88rem">${app.fullName||'—'}</div>
+            <div style="font-size:.75rem;color:var(--text-muted)">${app.gender||''}</div>
+          </div>
+        </div>
+      </td>
+      <td><a href="tel:${app.phone}" style="color:var(--primary-light);font-weight:600;font-size:.88rem;text-decoration:none">📞 ${app.phone||'—'}</a></td>
+      <td style="max-width:150px;font-size:.8rem;color:var(--text-muted)">${shortAddr||app.address?.substring(0,40)||'—'}</td>
+      <td><span style="font-size:.82rem;font-weight:600;color:var(--primary)">${app.service||'—'}</span></td>
+      <td><span style="font-weight:700;color:var(--success)">₹${app.amount||0}</span></td>
+      <td><span style="font-family:monospace;font-size:.78rem;color:var(--text-muted)">${app.utrNumber||'—'}</span></td>
+      <td style="font-size:.78rem;color:var(--text-muted);white-space:nowrap">${dateStr}</td>
+      <td>
+        <select class="status-select" onchange="updateStatus('${app.id}', this.value)" 
+          style="background:${getStatusBg(app.status)};color:${getStatusColor(app.status)}">
+          <option value="pending" ${app.status==='pending'?'selected':''}>⏳ Pending</option>
+          <option value="processing" ${app.status==='processing'?'selected':''}>🔄 Processing</option>
+          <option value="ready" ${app.status==='ready'?'selected':''}>✅ Ready</option>
+          <option value="rejected" ${app.status==='rejected'?'selected':''}>❌ Rejected</option>
+        </select>
+      </td>
+      <td>
+        <button class="action-btn" onclick="viewDetail('${app.id}')" title="View Details">👁️</button>
+        <button class="action-btn" onclick="deleteApp('${app.id}')" title="Delete" style="color:var(--danger)">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('table-count').textContent = `Showing ${filtered.length} of ${allApplications.length} applications`;
+}
+
+function getStatusBg(s) {
+  return { pending:'#fef3c7', processing:'#dbeafe', ready:'#d1fae5', rejected:'#fee2e2' }[s] || '#f1f5f9';
+}
+function getStatusColor(s) {
+  return { pending:'#92400e', processing:'#1e40af', ready:'#065f46', rejected:'#991b1b' }[s] || '#333';
+}
+
+function updateStatus(id, newStatus) {
+  const idx = allApplications.findIndex(a => a.id === id);
+  if (idx !== -1) {
+    allApplications[idx].status = newStatus;
+    localStorage.setItem('ranjeet_applications', JSON.stringify(allApplications));
+    updateStats();
+    showToast(`Status updated to: ${newStatus}`, 'success');
+  }
+}
+
+function deleteApp(id) {
+  if (!confirm('Delete this application permanently?')) return;
+  allApplications = allApplications.filter(a => a.id !== id);
+  localStorage.setItem('ranjeet_applications', JSON.stringify(allApplications));
+  updateStats();
+  renderTable();
+  showToast('Application deleted.', '');
+}
+
+function viewDetail(id) {
+  const app = allApplications.find(a => a.id === id);
+  if (!app) return;
+
+  document.getElementById('modal-tracking').textContent = `📋 ${app.id}`;
+
+  const date = new Date(app.submittedAt);
+  const dateStr = date.toLocaleString('en-IN');
+
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:grid;gap:1.5rem">
+      <div>
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.8rem">Service</div>
+        <div style="font-size:1.1rem;font-weight:700;color:var(--primary)">${app.service}</div>
+        <span class="badge badge-${app.status}" style="margin-top:.4rem">
+          ${app.status==='pending'?'⏳ Pending':app.status==='processing'?'🔄 Processing':app.status==='ready'?'✅ Ready':'❌ Rejected'}
+        </span>
+      </div>
+
+      <div>
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.8rem">Personal Details</div>
+        <div class="detail-row"><span class="label">Full Name:</span><span class="value">${app.fullName||'—'}</span></div>
+        <div class="detail-row"><span class="label">Phone:</span><span class="value"><a href="tel:${app.phone}" style="color:var(--primary-light)">📞 ${app.phone||'—'}</a></span></div>
+        <div class="detail-row"><span class="label">Date of Birth:</span><span class="value">${app.dob||'—'}</span></div>
+        <div class="detail-row"><span class="label">Gender:</span><span class="value">${app.gender||'—'}</span></div>
+        <div class="detail-row"><span class="label">Aadhaar:</span><span class="value">${app.aadhaar||'—'}</span></div>
+        <div class="detail-row"><span class="label">Father's Name:</span><span class="value">${app.fatherName||'—'}</span></div>
+        <div class="detail-row"><span class="label">Mother's Name:</span><span class="value">${app.motherName||'—'}</span></div>
+        <div class="detail-row"><span class="label">Email:</span><span class="value">${app.email||'—'}</span></div>
+      </div>
+
+      <div>
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.8rem">Address</div>
+        <div class="detail-row"><span class="label">Full Address:</span><span class="value">${app.address||'—'}</span></div>
+        <div class="detail-row"><span class="label">Village/Ward:</span><span class="value">${app.village||'—'}</span></div>
+        <div class="detail-row"><span class="label">District:</span><span class="value">${app.district||'—'}</span></div>
+        <div class="detail-row"><span class="label">State:</span><span class="value">${app.state||'—'}</span></div>
+        <div class="detail-row"><span class="label">PIN Code:</span><span class="value">${app.pincode||'—'}</span></div>
+      </div>
+
+      <div>
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.8rem">Payment</div>
+        <div class="detail-row"><span class="label">Amount Paid:</span><span class="value" style="color:var(--success);font-size:1.1rem">₹${app.amount||0}</span></div>
+        <div class="detail-row"><span class="label">UTR / Txn ID:</span><span class="value" style="font-family:monospace">${app.utrNumber||'—'}</span></div>
+        <div class="detail-row"><span class="label">Submitted At:</span><span class="value">${dateStr}</span></div>
+      </div>
+
+      ${app.notes ? `<div><div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.5rem">Notes</div><p style="font-size:.88rem;color:var(--text-muted);background:var(--bg);padding:.7rem;border-radius:8px">${app.notes}</p></div>` : ''}
+
+      <div class="flex gap-2" style="flex-wrap:wrap;padding-top:.5rem;border-top:2px solid var(--bg)">
+        <button onclick="printApplication('${app.id}')" class="btn btn-secondary btn-sm">🖨️ Print</button>
+        <select onchange="updateStatus('${app.id}', this.value);closeModal()" class="btn btn-sm" style="cursor:pointer">
+          <option value="">Change Status...</option>
+          <option value="pending">⏳ Pending</option>
+          <option value="processing">🔄 Processing</option>
+          <option value="ready">✅ Ready</option>
+          <option value="rejected">❌ Rejected</option>
+        </select>
+        <button onclick="closeModal()" class="btn btn-sm" style="background:var(--bg);color:var(--text)">Close</button>
+      </div>
+    </div>`;
+
+  document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('detail-modal').classList.add('hidden');
+}
+
+function printApplication(id) {
+  const app = allApplications.find(a => a.id === id);
+  if (!app) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><title>Application ${app.id}</title>
+    <style>body{font-family:Arial,sans-serif;max-width:600px;margin:2rem auto;font-size:14px}
+    h1{color:#1a3a6b;font-size:1.2rem}table{width:100%;border-collapse:collapse;margin-top:1rem}
+    td{padding:.5rem;border-bottom:1px solid #eee}td:first-child{font-weight:bold;color:#555;width:40%}
+    .header{text-align:center;margin-bottom:2rem;border-bottom:3px solid #1a3a6b;padding-bottom:1rem}
+    @media print{button{display:none}}</style></head><body>
+    <div class="header">
+      <h1>🏪 Ranjeet Cafe & Pustakalaya</h1>
+      <p>Application Receipt</p>
+    </div>
+    <h2 style="color:#1a3a6b">${app.service} – ${app.id}</h2>
+    <table>
+      <tr><td>Applicant Name</td><td>${app.fullName}</td></tr>
+      <tr><td>Phone</td><td>${app.phone}</td></tr>
+      <tr><td>Aadhaar</td><td>${app.aadhaar}</td></tr>
+      <tr><td>Gender</td><td>${app.gender}</td></tr>
+      <tr><td>Father's Name</td><td>${app.fatherName}</td></tr>
+      <tr><td>Address</td><td>${app.address}</td></tr>
+      <tr><td>District</td><td>${app.district}</td></tr>
+      <tr><td>State</td><td>${app.state} – ${app.pincode}</td></tr>
+      <tr><td>Amount Paid</td><td>₹${app.amount}</td></tr>
+      <tr><td>UTR Number</td><td>${app.utrNumber}</td></tr>
+      <tr><td>Status</td><td>${app.status.toUpperCase()}</td></tr>
+      <tr><td>Date</td><td>${new Date(app.submittedAt).toLocaleString('en-IN')}</td></tr>
+    </table>
+    <p style="margin-top:2rem;font-size:12px;color:#999;text-align:center">This is a computer-generated receipt from Ranjeet Cafe & Pustakalaya.</p>
+    <button onclick="window.print()" style="display:block;margin:1rem auto;padding:.5rem 2rem;background:#1a3a6b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:1rem">🖨️ Print</button>
+    </body></html>`);
+  w.document.close();
+}
+
+function exportCSV() {
+  if (allApplications.length === 0) { showToast('No data to export', ''); return; }
+  const headers = ['Tracking ID','Full Name','Phone','Gender','DOB','Aadhaar','Father Name','Address','Village','District','State','PIN','Service','Amount','UTR','Status','Submitted At'];
+  const rows = allApplications.map(a => [
+    a.id,a.fullName,a.phone,a.gender,a.dob,a.aadhaar,a.fatherName,
+    `"${(a.address||'').replace(/"/g,"'")}"`,a.village,a.district,a.state,a.pincode,
+    a.service,a.amount,a.utrNumber,a.status,a.submittedAt
+  ]);
+  const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ranjeet_applications_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  showToast('CSV exported!', 'success');
+}
+
+function showTab(tab) {
+  currentFilter = tab;
+  ['all','pending','processing','ready','rejected','settings'].forEach(t => {
+    document.getElementById('nav-' + t)?.classList.remove('active');
+  });
+  document.getElementById('nav-' + tab)?.classList.add('active');
+
+  if (tab === 'settings') {
+    document.getElementById('applications-panel').classList.add('hidden');
+    document.getElementById('settings-panel').classList.remove('hidden');
+  } else {
+    document.getElementById('applications-panel').classList.remove('hidden');
+    document.getElementById('settings-panel').classList.add('hidden');
+
+    const titles = {all:'All Applications',pending:'Pending Applications',processing:'Processing',ready:'Ready / Completed',rejected:'Rejected'};
+    document.getElementById('panel-title').textContent = titles[tab] || 'Applications';
+
+    // Reset status filter dropdown
+    document.getElementById('filter-status').value = tab === 'all' ? '' : tab;
+    renderTable();
+  }
+
+  return false;
+}
+
+function saveSettings() {
+  const phone = document.getElementById('set-phone').value.trim();
+  const pass = document.getElementById('set-pass').value.trim();
+  if (pass) localStorage.setItem('ranjeet_admin_pass', pass);
+  localStorage.setItem('ranjeet_admin_phone', phone);
+  showToast('Settings saved!', 'success');
+}
+
+function clearAllData() {
+  if (!confirm('This will permanently delete all applications. Are you sure?')) return;
+  localStorage.removeItem('ranjeet_applications');
+  loadApplications();
+  showToast('All data cleared.', '');
+}
+
+function loadDemoData() {
+  const demo = [
+    { id:'INC-300626-AB1C2D', service:'Income Certificate', fullName:'Ram Prasad Sharma', phone:'9876543210', aadhaar:'9876 5432 1098', dob:'1985-03-15', gender:'Male', fatherName:'Shyam Lal Sharma', motherName:'Sita Devi', email:'ram@gmail.com', address:'Ward 3, Near Temple, Rampur', village:'Rampur', district:'Varanasi', state:'Uttar Pradesh', pincode:'221001', notes:'For scholarship', amount:150, utrNumber:'123456789012', status:'pending', submittedAt: new Date(Date.now()-86400000*2).toISOString() },
+    { id:'CAS-300626-XY7Z8W', service:'Caste Certificate', fullName:'Sunita Kumari', phone:'9988776655', aadhaar:'1234 5678 9012', dob:'1998-07-20', gender:'Female', fatherName:'Mohan Das', motherName:'Rani Devi', email:'', address:'Village Sonpur, Post Office Sonpur', village:'Sonpur', district:'Patna', state:'Bihar', pincode:'801503', notes:'For government job', amount:150, utrNumber:'987654321098', status:'processing', submittedAt: new Date(Date.now()-86400000).toISOString() },
+    { id:'RES-300626-MN3P4Q', service:'Residence Certificate', fullName:'Ajay Kumar Singh', phone:'8765432109', aadhaar:'5678 9012 3456', dob:'1990-12-05', gender:'Male', fatherName:'Vijay Kumar Singh', motherName:'Kamla Singh', email:'ajay@yahoo.com', address:'House 15, Street 4, Gandhi Nagar', village:'Gandhi Nagar', district:'Lucknow', state:'Uttar Pradesh', pincode:'226001', notes:'For bank account', amount:150, utrNumber:'456789012345', status:'ready', submittedAt: new Date(Date.now()-86400000*3).toISOString() },
+    { id:'VRC-300626-RS5T6U', service:'Vehicle RC Certificate', fullName:'Deepak Yadav', phone:'7654321098', aadhaar:'3456 7890 1234', dob:'1995-05-10', gender:'Male', fatherName:'Ramesh Yadav', motherName:'Geeta Yadav', email:'', address:'Near Bus Stand, Gorakhpur', village:'Gorakhpur', district:'Gorakhpur', state:'Uttar Pradesh', pincode:'273001', notes:'', amount:250, utrNumber:'789012345678', status:'pending', submittedAt: new Date().toISOString() },
+  ];
+  localStorage.setItem('ranjeet_applications', JSON.stringify(demo));
+  loadApplications();
+  showToast('Demo data loaded!', 'success');
+}
+
+function showToast(msg, type = '') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = (type==='success'?'✅':type==='error'?'❌':'ℹ️') + ' ' + msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  // Check if already logged in
+  if (localStorage.getItem('ranjeet_admin_logged')) {
+    const phone = localStorage.getItem('ranjeet_admin_phone_current') || '9876543210';
+    document.getElementById('login-page').classList.remove('visible');
+    document.getElementById('admin-page').classList.add('visible');
+    document.getElementById('admin-name-display').textContent = 'Admin (' + phone + ')';
+    document.getElementById('admin-avatar').textContent = phone[0];
+    loadApplications();
+  }
+});
+
+// Close modal on overlay click
+document.getElementById('detail-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+
+</body>
+</html>
