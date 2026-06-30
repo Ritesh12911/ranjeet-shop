@@ -9,7 +9,9 @@
   <style>
     .admin-page { display: none; }
     .admin-page.visible { display: flex; flex-direction: column; }
-    #login-page { min-height: 100vh; }
+    /* Fix: override the always-on admin-login-page flex from style.css */
+    #login-page { min-height: 100vh; display: none; }
+    #login-page.visible { display: flex; }
     .search-bar { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; margin-bottom:1.5rem; }
     .search-bar input, .search-bar select { padding:.6rem .9rem; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:.85rem; outline:none; font-family:'Inter',sans-serif; }
     .search-bar input:focus, .search-bar select:focus { border-color:var(--primary-light); }
@@ -266,25 +268,33 @@ function doLogin(e) {
   const pass = document.getElementById('admin-pass').value;
 
   const btn = document.getElementById('login-btn');
-  btn.textContent = '⏳ Logging in...';
+  btn.innerHTML = '⏳ Logging in...';
   btn.disabled = true;
 
   setTimeout(() => {
-    const savedPhone = localStorage.getItem('ranjeet_admin_phone') || ADMIN_CREDS.phone;
-    const savedPass = localStorage.getItem('ranjeet_admin_pass') || ADMIN_CREDS.password;
+    try {
+      const savedPhone = localStorage.getItem('ranjeet_admin_phone') || ADMIN_CREDS.phone;
+      const savedPass  = localStorage.getItem('ranjeet_admin_pass')  || ADMIN_CREDS.password;
 
-    if (phone === savedPhone && pass === savedPass) {
-      localStorage.setItem('ranjeet_admin_logged', '1');
-      localStorage.setItem('ranjeet_admin_phone_current', phone);
-      document.getElementById('login-page').classList.remove('visible');
-      document.getElementById('admin-page').classList.add('visible');
-      document.getElementById('admin-name-display').textContent = 'Admin (' + phone + ')';
-      document.getElementById('admin-avatar').textContent = phone[0];
-      loadApplications();
-      showToast('Welcome back, Admin!', 'success');
-    } else {
-      document.getElementById('login-error').classList.remove('hidden');
-      btn.textContent = '🔐 Login to Dashboard';
+      if (phone === savedPhone && pass === savedPass) {
+        localStorage.setItem('ranjeet_admin_logged', '1');
+        localStorage.setItem('ranjeet_admin_phone_current', phone);
+        // Use direct style toggling — more reliable than class-based on all hosts
+        document.getElementById('login-page').style.display  = 'none';
+        document.getElementById('admin-page').style.display  = 'flex';
+        document.getElementById('admin-page').style.flexDirection = 'column';
+        document.getElementById('admin-name-display').textContent = 'Admin (' + phone + ')';
+        document.getElementById('admin-avatar').textContent = phone[0];
+        loadApplications();
+        showToast('Welcome back, Admin!', 'success');
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+        btn.innerHTML = '🔐 Login to Dashboard';
+        btn.disabled = false;
+      }
+    } catch(err) {
+      console.error('Login error:', err);
+      btn.innerHTML = '🔐 Login to Dashboard';
       btn.disabled = false;
     }
   }, 700);
@@ -292,12 +302,13 @@ function doLogin(e) {
 
 function doLogout() {
   localStorage.removeItem('ranjeet_admin_logged');
-  document.getElementById('admin-page').classList.remove('visible');
-  document.getElementById('login-page').classList.add('visible');
+  document.getElementById('admin-page').style.display  = 'none';
+  document.getElementById('login-page').style.display  = 'flex';
   document.getElementById('admin-phone').value = '';
-  document.getElementById('admin-pass').value = '';
-  document.getElementById('login-btn').textContent = '🔐 Login to Dashboard';
-  document.getElementById('login-btn').disabled = false;
+  document.getElementById('admin-pass').value  = '';
+  document.getElementById('login-error').classList.add('hidden');
+  document.getElementById('login-btn').innerHTML = '🔐 Login to Dashboard';
+  document.getElementById('login-btn').disabled  = false;
 }
 
 function togglePass() {
@@ -614,14 +625,22 @@ function showToast(msg, type = '') {
 
 // ==================== INIT ====================
 document.addEventListener('DOMContentLoaded', () => {
-  // Check if already logged in
+  const loginPage = document.getElementById('login-page');
+  const adminPage = document.getElementById('admin-page');
+
   if (localStorage.getItem('ranjeet_admin_logged')) {
+    // Already logged in — show dashboard immediately
     const phone = localStorage.getItem('ranjeet_admin_phone_current') || '9876543210';
-    document.getElementById('login-page').classList.remove('visible');
-    document.getElementById('admin-page').classList.add('visible');
+    loginPage.style.display = 'none';
+    adminPage.style.display = 'flex';
+    adminPage.style.flexDirection = 'column';
     document.getElementById('admin-name-display').textContent = 'Admin (' + phone + ')';
     document.getElementById('admin-avatar').textContent = phone[0];
     loadApplications();
+  } else {
+    // Show login page
+    loginPage.style.display = 'flex';
+    adminPage.style.display = 'none';
   }
 });
 
